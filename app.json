@@ -32,6 +32,15 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
+      ],
+      "expo-sqlite",
+      "@react-native-community/datetimepicker",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Garage Log uses your photo library to attach job photos.",
+          "cameraPermission": "Garage Log uses your camera to document jobs."
+        }
       ]
     ],
     "experiments": {
