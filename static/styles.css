@@ -64,8 +64,7 @@ body {
 .topbar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 20px;
   padding: 14px 20px;
   background: var(--surface-1);
   border-bottom: 1px solid var(--border);
@@ -86,6 +85,36 @@ body {
   padding-bottom: 2px;
 }
 .toplinks a.active { color: var(--accent); border-bottom: 2px solid var(--accent); }
+
+.logout-form { display: flex; align-items: center; gap: 10px; margin: 0 0 0 auto; }
+.user-email { font-size: 13px; color: var(--text-muted); }
+.logout-btn {
+  padding: 7px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-family: inherit;
+  cursor: pointer;
+}
+.logout-btn:hover { color: var(--bad); border-color: var(--bad); }
+
+.auth-page { max-width: 380px; margin: 0 auto; padding: 64px 20px; }
+.auth-page h1 { font-size: 24px; font-weight: 650; text-align: center; margin: 0 0 28px; }
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 24px;
+}
+.auth-submit { width: 100%; text-align: center; }
+.auth-error { margin: 0; font-size: 13px; color: var(--bad); }
+.auth-switch { text-align: center; font-size: 13px; color: var(--text-muted); margin-top: 16px; }
+.auth-switch a { color: var(--accent); text-decoration: none; }
 
 .page {
   max-width: 680px;
