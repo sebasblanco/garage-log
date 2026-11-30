@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}New vehicle — Garage Log{% endblock %}
+{% block content %}
+  <div class="page-head"><h1>New vehicle</h1></div>
+  <form method="post" class="form">
+    <label class="field">
+      <span>Client</span>
+      <select name="client_id">
+        <option value="">No client</option>
+        {% for c in clients %}
+        <option value="{{ c.id }}" {{ 'selected' if preselect_client == c.id }}>{{ c.name or 'Unnamed client' }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="field"><span>Nickname</span><input type="text" name="nickname" placeholder="e.g. The 330i" /></label>
+    <label class="field"><span>Year</span><input type="number" name="year" /></label>
+    <label class="field"><span>Make</span><input type="text" name="make" /></label>
+    <label class="field"><span>Model</span><input type="text" name="model" /></label>
+    <label class="field"><span>Trim</span><input type="text" name="trim" /></label>
+    <label class="field"><span>VIN</span><input type="text" name="vin" /></label>
+    <label class="field"><span>Mileage</span><input type="number" name="mileage" /></label>
+    <div class="form-actions"><button type="submit" class="btn">Save vehicle</button></div>
+  </form>
+{% endblock %}

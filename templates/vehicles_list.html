@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Vehicles — Garage Log{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <h1>Vehicles</h1>
+    <a class="btn" href="/vehicles/new">+ New vehicle</a>
+  </div>
+
+  {% if not vehicles %}
+    <div class="empty-state">No vehicles yet.</div>
+  {% endif %}
+
+  <ul class="row-list">
+    {% for v in vehicles %}
+    <li>
+      <a class="row-card" href="/vehicles/{{ v.id }}">
+        <div class="row-top">
+          <span class="row-title">{{ vehicle_label(v) }}</span>
+          {% if v.client_name %}<span class="row-sub">{{ v.client_name }}</span>{% endif %}
+        </div>
+        {% if v.vin %}<p class="row-notes">VIN {{ v.vin }}</p>{% endif %}
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+{% endblock %}

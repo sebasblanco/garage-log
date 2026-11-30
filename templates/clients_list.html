@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Clients — Garage Log{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <h1>Clients</h1>
+    <a class="btn" href="/clients/new">+ New client</a>
+  </div>
+
+  {% if not clients %}
+    <div class="empty-state">No clients yet.</div>
+  {% endif %}
+
+  <ul class="row-list">
+    {% for c in clients %}
+    <li>
+      <a class="row-card" href="/clients/{{ c.id }}">
+        <div class="row-top">
+          <span class="row-title">{{ c.name or 'Unnamed client' }}</span>
+        </div>
+        {% if c.phone or c.email %}
+        <p class="row-notes">{{ c.phone }}{% if c.phone and c.email %} · {% endif %}{{ c.email }}</p>
+        {% endif %}
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{{ client.name or 'Client' }} — Garage Log{% endblock %}
+{% block content %}
+  <div class="page-head"><h1>{{ client.name or 'Unnamed client' }}</h1></div>
+
+  <form method="post" class="form">
+    <label class="field"><span>Name</span><input type="text" name="name" value="{{ client.name or '' }}" /></label>
+    <label class="field"><span>Phone</span><input type="text" name="phone" value="{{ client.phone or '' }}" /></label>
+    <label class="field"><span>Email</span><input type="email" name="email" value="{{ client.email or '' }}" /></label>
+    <label class="field"><span>Notes</span><textarea name="notes" rows="3">{{ client.notes or '' }}</textarea></label>
+    <div class="form-actions"><button type="submit" class="btn">Save</button></div>
+  </form>
+
+  <section class="subsection">
+    <div class="page-head">
+      <h2>Vehicles</h2>
+      <a class="btn-secondary" href="/vehicles/new?client_id={{ client.id }}">+ Add vehicle</a>
+    </div>
+    {% if not vehicles %}
+      <div class="empty-state">No vehicles for this client yet.</div>
+    {% endif %}
+    <ul class="row-list">
+      {% for v in vehicles %}
+      <li>
+        <a class="row-card" href="/vehicles/{{ v.id }}">
+          <span class="row-title">{{ vehicle_label(v) }}</span>
+          {% if v.vin %}<p class="row-notes">VIN {{ v.vin }}</p>{% endif %}
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <form method="post" action="/clients/{{ client.id }}/delete" class="inline-form"
+        onsubmit="return confirm('Delete this client? Their vehicles will be kept but unlinked.');">
+    <button type="submit" class="btn-danger">Delete client</button>
+  </form>
+{% endblock %}

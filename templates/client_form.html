@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}New client — Garage Log{% endblock %}
+{% block content %}
+  <div class="page-head"><h1>New client</h1></div>
+  <form method="post" class="form">
+    <label class="field"><span>Name</span><input type="text" name="name" /></label>
+    <label class="field"><span>Phone</span><input type="text" name="phone" /></label>
+    <label class="field"><span>Email</span><input type="email" name="email" /></label>
+    <label class="field"><span>Notes</span><textarea name="notes" rows="3"></textarea></label>
+    <div class="form-actions"><button type="submit" class="btn">Save client</button></div>
+  </form>
+{% endblock %}

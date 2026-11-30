@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit job' if job else 'Log job' }} — Garage Log{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <h1>{{ 'Edit job' if job else 'Log job' }}</h1>
+  </div>
+
+  <form method="post" class="form" enctype="multipart/form-data">
+    <label class="field">
+      <span>Vehicle</span>
+      <select name="vehicle_id" required>
+        <option value="">Select vehicle…</option>
+        {% for v in vehicles %}
+        <option value="{{ v.id }}"
+          {% if job and job.vehicle_id == v.id %}selected{% elif not job and preselect_vehicle == v.id %}selected{% endif %}>
+          {{ vehicle_label(v) }}{% if v.client_name %} — {{ v.client_name }}{% endif %}
+        </option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label class="field">
+      <span>Date</span>
+      <input type="date" name="date" required value="{{ job.date if job else '' }}" />
+    </label>
+
+    <div class="field">
+      <span>Service tags</span>
+      <div class="chip-row" id="tag-chips">
+        {% set selected_tags = job.tags if job else [] %}
+        {% for tag in suggested_tags %}
+        <label class="chip {{ 'chip-selected' if tag in selected_tags }}">
+          <input type="checkbox" name="service_tags" value="{{ tag }}" {{ 'checked' if tag in selected_tags }} hidden />
+          {{ tag }}
+        </label>
+        {% endfor %}
+        {% for tag in selected_tags %}
+          {% if tag not in suggested_tags %}
+          <label class="chip chip-selected">
+            <input type="checkbox" name="service_tags" value="{{ tag }}" checked hidden />
+            {{ tag }}
+          </label>
+          {% endif %}
+        {% endfor %}
+      </div>
+      <div class="add-row">
+        <input type="text" id="custom-tag-input" placeholder="Add custom tag" />
+        <button type="button" class="btn-secondary" id="add-tag-btn">Add</button>
+      </div>
+    </div>
+
+    <label class="field">
+      <span>Odometer</span>
+      <input type="number" name="odometer" placeholder="Miles" value="{{ job.odometer if job and job.odometer is not none else '' }}" />
+    </label>
+
+    <label class="field">
+      <span>Labor hours</span>
+      <input type="number" step="0.1" name="labor_hours" placeholder="e.g. 1.5" value="{{ job.labor_hours if job and job.labor_hours is not none else '' }}" />
+    </label>
+
+    <label class="field">
+      <span>Notes</span>
+      <textarea name="notes" rows="3" placeholder="What was done, findings, etc.">{{ job.notes if job else '' }}</textarea>
+    </label>
+
+    <div class="field">
+      <div class="field-head">
+        <span>Parts</span>
+        <button type="button" class="btn-link" id="add-part-btn">+ Add part</button>
+      </div>
+      <div id="parts-rows">
+        {% if job and job.parts %}
+          {% for p in job.parts %}
+          <div class="part-row">
+            <input type="text" name="part_name[]" placeholder="Part name" value="{{ p.name }}" class="part-name" />
+            <input type="text" name="part_number[]" placeholder="Part #" value="{{ p.part_number or '' }}" />
+            <input type="number" step="0.01" name="part_cost[]" placeholder="Cost" value="{{ p.cost if p.cost is not none else '' }}" class="part-small" />
+            <input type="number" name="part_qty[]" placeholder="Qty" value="{{ p.quantity if p.quantity is not none else '' }}" class="part-small" />
+            <button type="button" class="remove-row">✕</button>
+          </div>
+          {% endfor %}
+        {% endif %}
+      </div>
+    </div>
+
+    {% if job %}
+    <div class="field">
+      <span>Photos</span>
+      <div class="photo-grid">
+        {% for photo in job.photos %}
+        <div class="photo-item">
+          <img src="{{ photo.url }}" alt="" />
+          <form method="post" action="/photos/{{ photo.id }}/delete">
+            <input type="hidden" name="job_id" value="{{ job.id }}" />
+            <button type="submit" class="photo-delete">✕</button>
+          </form>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="form-actions">
+      <button type="submit" class="btn">Save job</button>
+    </div>
+  </form>
+
+  {% if job %}
+  <form method="post" action="/jobs/{{ job.id }}/photos" enctype="multipart/form-data" class="form inline-form">
+    <label class="field">
+      <span>Add photos</span>
+      <input type="file" name="photo" accept="image/*" multiple />
+    </label>
+    <button type="submit" class="btn-secondary">Upload</button>
+  </form>
+
+  <form method="post" action="/jobs/{{ job.id }}/delete" class="inline-form"
+        onsubmit="return confirm('Delete this job and its photos? This can\'t be undone.');">
+    <button type="submit" class="btn-danger">Delete job</button>
+  </form>
+  {% endif %}
+
+  <template id="part-row-template">
+    <div class="part-row">
+      <input type="text" name="part_name[]" placeholder="Part name" class="part-name" />
+      <input type="text" name="part_number[]" placeholder="Part #" />
+      <input type="number" step="0.01" name="part_cost[]" placeholder="Cost" class="part-small" />
+      <input type="number" name="part_qty[]" placeholder="Qty" class="part-small" />
+      <button type="button" class="remove-row">✕</button>
+    </div>
+  </template>
+{% endblock %}

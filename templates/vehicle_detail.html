@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}{{ vehicle_label(vehicle) }} — Garage Log{% endblock %}
+{% block content %}
+  <div class="page-head"><h1>{{ vehicle_label(vehicle) }}</h1></div>
+
+  <div class="stat-row">
+    <div class="stat-tile">
+      <span class="stat-label">Jobs</span>
+      <span class="stat-value">{{ totals.job_count }}</span>
+    </div>
+    <div class="stat-tile">
+      <span class="stat-label">Labor hours</span>
+      <span class="stat-value">{{ "%.1f"|format(totals.labor_hours) }}</span>
+    </div>
+    <div class="stat-tile">
+      <span class="stat-label">Parts cost</span>
+      <span class="stat-value">${{ "%.2f"|format(totals.parts_cost) }}</span>
+    </div>
+  </div>
+
+  <form method="post" class="form">
+    <label class="field">
+      <span>Client</span>
+      <select name="client_id">
+        <option value="">No client</option>
+        {% for c in clients %}
+        <option value="{{ c.id }}" {{ 'selected' if vehicle.client_id == c.id }}>{{ c.name or 'Unnamed client' }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="field"><span>Nickname</span><input type="text" name="nickname" value="{{ vehicle.nickname or '' }}" /></label>
+    <label class="field"><span>Year</span><input type="number" name="year" value="{{ vehicle.year if vehicle.year is not none else '' }}" /></label>
+    <label class="field"><span>Make</span><input type="text" name="make" value="{{ vehicle.make or '' }}" /></label>
+    <label class="field"><span>Model</span><input type="text" name="model" value="{{ vehicle.model or '' }}" /></label>
+    <label class="field"><span>Trim</span><input type="text" name="trim" value="{{ vehicle.trim or '' }}" /></label>
+    <label class="field"><span>VIN</span><input type="text" name="vin" value="{{ vehicle.vin or '' }}" /></label>
+    <label class="field"><span>Mileage</span><input type="number" name="mileage" value="{{ vehicle.mileage if vehicle.mileage is not none else '' }}" /></label>
+    <div class="form-actions"><button type="submit" class="btn">Save</button></div>
+  </form>
+
+  <section class="subsection">
+    <div class="page-head">
+      <h2>Job history</h2>
+      <a class="btn-secondary" href="/jobs/new?vehicle_id={{ vehicle.id }}">+ Log job</a>
+    </div>
+    {% if not jobs %}
+      <div class="empty-state">No jobs logged for this vehicle yet.</div>
+    {% endif %}
+    <ul class="row-list">
+      {% for job in jobs %}
+      <li>
+        <a class="row-card" href="/jobs/{{ job.id }}">
+          <span class="row-title">{{ job.date }}</span>
+          {% if job.tags %}
+          <div class="tag-row">
+            {% for tag in job.tags %}<span class="tag">{{ tag }}</span>{% endfor %}
+          </div>
+          {% endif %}
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <form method="post" action="/vehicles/{{ vehicle.id }}/delete" class="inline-form"
+        onsubmit="return confirm('Delete this vehicle and all its job history? This can\'t be undone.');">
+    <button type="submit" class="btn-danger">Delete vehicle</button>
+  </form>
+{% endblock %}

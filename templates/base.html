@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% block title %}Garage Log{% endblock %}</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/jobs">Garage Log</a>
+    <nav class="toplinks">
+      <a href="/jobs" class="{{ 'active' if active == 'jobs' }}">Jobs</a>
+      <a href="/vehicles" class="{{ 'active' if active == 'vehicles' }}">Vehicles</a>
+      <a href="/clients" class="{{ 'active' if active == 'clients' }}">Clients</a>
+    </nav>
+  </header>
+  <main class="page">
+    {% block content %}{% endblock %}
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>
