@@ -15,7 +15,7 @@
       <a href="/clients" class="{{ 'active' if active == 'clients' }}">Clients</a>
     </nav>
     <form method="post" action="/logout" class="logout-form">
-      {% if current_user_email %}<span class="user-email">{{ current_user_email }}</span>{% endif %}
+      {% if current_user_username %}<span class="user-email">{{ current_user_username }}</span>{% endif %}
       <button type="submit" class="logout-btn">Log out</button>
     </form>
   </header>

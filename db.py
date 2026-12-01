@@ -72,7 +72,7 @@ def init_db():
                 """
                 CREATE TABLE IF NOT EXISTS users (
                     id TEXT PRIMARY KEY,
-                    email TEXT NOT NULL UNIQUE,
+                    username TEXT NOT NULL UNIQUE,
                     password_hash TEXT NOT NULL,
                     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
                 )
@@ -151,7 +151,7 @@ def init_db():
                 """
                 CREATE TABLE IF NOT EXISTS users (
                     id TEXT PRIMARY KEY,
-                    email TEXT NOT NULL UNIQUE,
+                    username TEXT NOT NULL UNIQUE,
                     password_hash TEXT NOT NULL,
                     created_at TEXT NOT NULL
                 )
@@ -232,6 +232,15 @@ def init_db():
                 except sqlite3.OperationalError:
                     pass  # column already exists
 
+    # One-time migration for the first version of this table, which had an
+    # "email" column instead of "username" — harmless/no-op once renamed, or
+    # on a fresh install that never had an "email" column to begin with.
+    try:
+        with get_conn() as conn:
+            conn.cursor().execute("ALTER TABLE users RENAME COLUMN email TO username")
+    except Exception:
+        pass
+
 
 def _rows(cur):
     cols = [c.name if USE_POSTGRES else c[0] for c in cur.description]
@@ -245,27 +254,27 @@ def _row(cur):
 
 # ---------- users ----------
 
-def create_user(email, password_hash):
+def create_user(username, password_hash):
     uid = new_id()
     with get_conn() as conn:
         cur = conn.cursor()
         if USE_POSTGRES:
             cur.execute(
-                f"INSERT INTO users (id, email, password_hash) VALUES ({PH},{PH},{PH})",
-                (uid, email, password_hash),
+                f"INSERT INTO users (id, username, password_hash) VALUES ({PH},{PH},{PH})",
+                (uid, username, password_hash),
             )
         else:
             cur.execute(
-                f"INSERT INTO users (id, email, password_hash, created_at) VALUES ({PH},{PH},{PH},{PH})",
-                (uid, email, password_hash, now_iso()),
+                f"INSERT INTO users (id, username, password_hash, created_at) VALUES ({PH},{PH},{PH},{PH})",
+                (uid, username, password_hash, now_iso()),
             )
     return uid
 
 
-def get_user_by_email(email):
+def get_user_by_username(username):
     with get_conn() as conn:
         cur = conn.cursor()
-        cur.execute(f"SELECT * FROM users WHERE email = {PH}", (email,))
+        cur.execute(f"SELECT * FROM users WHERE username = {PH}", (username,))
         return _row(cur)
 
 

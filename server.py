@@ -1,5 +1,6 @@
 import os
 import json
+from datetime import timedelta
 from functools import wraps
 
 from flask import Flask, render_template, request, redirect, url_for, send_from_directory, session
@@ -10,6 +11,9 @@ import storage
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "dev-only-insecure-key-change-in-production")
+# Stay logged in across visits instead of the session cookie expiring when
+# the browser closes — combined with `session.permanent = True` on login.
+app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=365)
 db.init_db()
 
 SUGGESTED_SERVICE_TAGS = [
@@ -35,7 +39,7 @@ def inject_current_user():
     if not uid:
         return {}
     user = db.get_user_by_id(uid)
-    return {"current_user_email": user["email"] if user else None}
+    return {"current_user_username": user["username"] if user else None}
 
 
 def login_required(fn):
@@ -82,13 +86,14 @@ def parse_parts(form):
 @app.route("/signup", methods=["GET", "POST"])
 def signup():
     if request.method == "POST":
-        email = request.form.get("email", "").strip().lower()
+        username = request.form.get("username", "").strip().lower()
         password = request.form.get("password", "")
-        if not email or not password:
-            return render_template("signup.html", error="Email and password are required.")
-        if db.get_user_by_email(email):
-            return render_template("signup.html", error="An account with that email already exists.")
-        user_id = db.create_user(email, generate_password_hash(password))
+        if not username or not password:
+            return render_template("signup.html", error="Username and password are required.")
+        if db.get_user_by_username(username):
+            return render_template("signup.html", error="That username is already taken.")
+        user_id = db.create_user(username, generate_password_hash(password))
+        session.permanent = True
         session["user_id"] = user_id
         return redirect(url_for("jobs_list"))
     return render_template("signup.html", error=None)
@@ -97,11 +102,12 @@ def signup():
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "POST":
-        email = request.form.get("email", "").strip().lower()
+        username = request.form.get("username", "").strip().lower()
         password = request.form.get("password", "")
-        user = db.get_user_by_email(email)
+        user = db.get_user_by_username(username)
         if not user or not check_password_hash(user["password_hash"], password):
-            return render_template("login.html", error="Incorrect email or password.")
+            return render_template("login.html", error="Incorrect username or password.")
+        session.permanent = True
         session["user_id"] = user["id"]
         return redirect(url_for("jobs_list"))
     return render_template("login.html", error=None)
