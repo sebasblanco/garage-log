@@ -156,6 +156,7 @@ body {
 .row-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .row-title { font-weight: 650; font-size: 15px; }
 .row-sub { font-size: 13px; color: var(--text-secondary); }
+.row-total { font-weight: 650; font-size: 15px; font-variant-numeric: tabular-nums; }
 .row-notes { margin: 6px 0 0; font-size: 13px; color: var(--text-secondary); }
 
 .tag-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
@@ -220,8 +221,11 @@ textarea { resize: vertical; }
 
 .chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 13px;
-  padding: 7px 13px;
+  padding: 7px 10px 7px 13px;
   border-radius: 20px;
   border: 1px solid var(--border);
   background: var(--surface-1);
@@ -230,6 +234,19 @@ textarea { resize: vertical; }
   user-select: none;
 }
 .chip-selected { background: var(--accent); border-color: var(--accent); color: #fff; }
+.chip-delete {
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  font-size: 11px;
+  line-height: 1;
+  color: inherit;
+  opacity: 0.6;
+  cursor: pointer;
+}
+.chip-delete:hover { opacity: 1; color: var(--bad); }
+.hidden-form { display: none; }
 .add-row { display: flex; gap: 8px; margin-top: 8px; }
 .add-row input { flex: 1; }
 

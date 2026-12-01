@@ -16,8 +16,9 @@
       <a class="row-card" href="/jobs/{{ job.id }}">
         <div class="row-top">
           <span class="row-title">{{ job.date }}</span>
-          <span class="row-sub">{{ vehicle_label(job) }}{% if job.client_name %} — {{ job.client_name }}{% endif %}</span>
+          <span class="row-total">${{ "%.2f"|format(job.parts_total) }}</span>
         </div>
+        <p class="row-notes">{{ vehicle_label(job) }}{% if job.client_name %} — {{ job.client_name }}{% endif %}{% if job.labor_by %} · {{ job.labor_by }}{% endif %}</p>
         {% if job.tags %}
         <div class="tag-row">
           {% for tag in job.tags %}<span class="tag">{{ tag }}</span>{% endfor %}

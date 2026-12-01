@@ -1,7 +1,9 @@
 // Tag chips: clicking a chip toggles its hidden checkbox + selected style.
+// (the delete "x" button inside a chip is its own click target and must not
+// also toggle selection, whether or not its confirm() dialog is accepted)
 document.querySelectorAll(".chip").forEach((chip) => {
   chip.addEventListener("click", (e) => {
-    if (e.target.tagName === "INPUT") return;
+    if (e.target.closest("input, button")) return;
     const box = chip.querySelector('input[type="checkbox"]');
     box.checked = !box.checked;
     chip.classList.toggle("chip-selected", box.checked);

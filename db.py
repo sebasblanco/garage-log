@@ -115,6 +115,7 @@ def init_db():
                     service_tags TEXT NOT NULL,
                     odometer INTEGER,
                     labor_hours REAL,
+                    labor_by TEXT,
                     notes TEXT,
                     created_at TEXT NOT NULL,
                     updated_at TEXT NOT NULL
@@ -144,8 +145,18 @@ def init_db():
                 )
                 """
             )
+            cur.execute(
+                """
+                CREATE TABLE IF NOT EXISTS hidden_service_tags (
+                    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    tag TEXT NOT NULL,
+                    PRIMARY KEY (user_id, tag)
+                )
+                """
+            )
             cur.execute("ALTER TABLE clients ADD COLUMN IF NOT EXISTS user_id TEXT REFERENCES users(id) ON DELETE CASCADE")
             cur.execute("ALTER TABLE vehicles ADD COLUMN IF NOT EXISTS user_id TEXT REFERENCES users(id) ON DELETE CASCADE")
+            cur.execute("ALTER TABLE jobs ADD COLUMN IF NOT EXISTS labor_by TEXT")
         else:
             cur.execute(
                 """
@@ -194,6 +205,7 @@ def init_db():
                     service_tags TEXT NOT NULL,
                     odometer INTEGER,
                     labor_hours REAL,
+                    labor_by TEXT,
                     notes TEXT,
                     created_at TEXT NOT NULL,
                     updated_at TEXT NOT NULL
@@ -223,9 +235,19 @@ def init_db():
                 )
                 """
             )
+            cur.execute(
+                """
+                CREATE TABLE IF NOT EXISTS hidden_service_tags (
+                    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                    tag TEXT NOT NULL,
+                    PRIMARY KEY (user_id, tag)
+                )
+                """
+            )
             for alter in (
                 "ALTER TABLE clients ADD COLUMN user_id TEXT REFERENCES users(id)",
                 "ALTER TABLE vehicles ADD COLUMN user_id TEXT REFERENCES users(id)",
+                "ALTER TABLE jobs ADD COLUMN labor_by TEXT",
             ):
                 try:
                     cur.execute(alter)
@@ -421,14 +443,43 @@ def get_vehicle_totals(vehicle_id):
         }
 
 
+# ---------- service tags ----------
+
+def get_hidden_tags(user_id):
+    with get_conn() as conn:
+        cur = conn.cursor()
+        cur.execute(f"SELECT tag FROM hidden_service_tags WHERE user_id = {PH}", (user_id,))
+        return {r[0] for r in cur.fetchall()}
+
+
+def hide_service_tag(user_id, tag):
+    with get_conn() as conn:
+        cur = conn.cursor()
+        if USE_POSTGRES:
+            cur.execute(
+                f"INSERT INTO hidden_service_tags (user_id, tag) VALUES ({PH},{PH}) ON CONFLICT DO NOTHING",
+                (user_id, tag),
+            )
+        else:
+            cur.execute(
+                f"INSERT OR IGNORE INTO hidden_service_tags (user_id, tag) VALUES ({PH},{PH})",
+                (user_id, tag),
+            )
+
+
 # ---------- jobs ----------
+
+_PARTS_TOTAL_SUBQUERY = """
+    COALESCE((SELECT SUM(p.cost * COALESCE(p.quantity,1)) FROM job_parts p WHERE p.job_id = j.id), 0) AS parts_total
+"""
+
 
 def list_recent_jobs(user_id, limit=100):
     with get_conn() as conn:
         cur = conn.cursor()
         cur.execute(
             f"""
-            SELECT j.*, v.nickname, v.year, v.make, v.model, c.name AS client_name
+            SELECT j.*, v.nickname, v.year, v.make, v.model, c.name AS client_name, {_PARTS_TOTAL_SUBQUERY}
             FROM jobs j
             JOIN vehicles v ON v.id = j.vehicle_id
             LEFT JOIN clients c ON c.id = v.client_id
@@ -445,7 +496,15 @@ def list_jobs_by_vehicle(vehicle_id):
     """Caller must have already verified vehicle ownership via get_vehicle()."""
     with get_conn() as conn:
         cur = conn.cursor()
-        cur.execute(f"SELECT * FROM jobs WHERE vehicle_id = {PH} ORDER BY date DESC, created_at DESC", (vehicle_id,))
+        cur.execute(
+            f"""
+            SELECT j.*, {_PARTS_TOTAL_SUBQUERY}
+            FROM jobs j
+            WHERE j.vehicle_id = {PH}
+            ORDER BY j.date DESC, j.created_at DESC
+            """,
+            (vehicle_id,),
+        )
         return _rows(cur)
 
 
@@ -454,7 +513,7 @@ def get_job(user_id, job_id):
         cur = conn.cursor()
         cur.execute(
             f"""
-            SELECT j.*, v.nickname, v.year, v.make, v.model, v.client_id, c.name AS client_name
+            SELECT j.*, v.nickname, v.year, v.make, v.model, v.client_id, c.name AS client_name, {_PARTS_TOTAL_SUBQUERY}
             FROM jobs j
             JOIN vehicles v ON v.id = j.vehicle_id
             LEFT JOIN clients c ON c.id = v.client_id
@@ -472,7 +531,7 @@ def get_job(user_id, job_id):
         return job
 
 
-def create_job(vehicle_id, date, service_tags, odometer, labor_hours, notes, parts):
+def create_job(vehicle_id, date, service_tags, odometer, labor_hours, labor_by, notes, parts):
     """Caller must have already verified vehicle ownership via get_vehicle()."""
     import json
 
@@ -481,15 +540,15 @@ def create_job(vehicle_id, date, service_tags, odometer, labor_hours, notes, par
     with get_conn() as conn:
         cur = conn.cursor()
         cur.execute(
-            f"""INSERT INTO jobs (id, vehicle_id, date, service_tags, odometer, labor_hours, notes, created_at, updated_at)
-                VALUES ({PH},{PH},{PH},{PH},{PH},{PH},{PH},{PH},{PH})""",
-            (jid, vehicle_id, date, json.dumps(service_tags), odometer, labor_hours, notes, ts, ts),
+            f"""INSERT INTO jobs (id, vehicle_id, date, service_tags, odometer, labor_hours, labor_by, notes, created_at, updated_at)
+                VALUES ({PH},{PH},{PH},{PH},{PH},{PH},{PH},{PH},{PH},{PH})""",
+            (jid, vehicle_id, date, json.dumps(service_tags), odometer, labor_hours, labor_by, notes, ts, ts),
         )
         _insert_parts(cur, jid, parts)
     return jid
 
 
-def update_job(job_id, vehicle_id, date, service_tags, odometer, labor_hours, notes, parts):
+def update_job(job_id, vehicle_id, date, service_tags, odometer, labor_hours, labor_by, notes, parts):
     """Caller must have already verified ownership of both the job and the target vehicle_id."""
     import json
 
@@ -497,8 +556,8 @@ def update_job(job_id, vehicle_id, date, service_tags, odometer, labor_hours, no
         cur = conn.cursor()
         cur.execute(
             f"""UPDATE jobs SET vehicle_id={PH}, date={PH}, service_tags={PH}, odometer={PH},
-                labor_hours={PH}, notes={PH}, updated_at={PH} WHERE id={PH}""",
-            (vehicle_id, date, json.dumps(service_tags), odometer, labor_hours, notes, now_iso(), job_id),
+                labor_hours={PH}, labor_by={PH}, notes={PH}, updated_at={PH} WHERE id={PH}""",
+            (vehicle_id, date, json.dumps(service_tags), odometer, labor_hours, labor_by, notes, now_iso(), job_id),
         )
         cur.execute(f"DELETE FROM job_parts WHERE job_id = {PH}", (job_id,))
         _insert_parts(cur, job_id, parts)

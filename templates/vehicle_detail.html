@@ -50,7 +50,11 @@
       {% for job in jobs %}
       <li>
         <a class="row-card" href="/jobs/{{ job.id }}">
-          <span class="row-title">{{ job.date }}</span>
+          <div class="row-top">
+            <span class="row-title">{{ job.date }}</span>
+            <span class="row-total">${{ "%.2f"|format(job.parts_total) }}</span>
+          </div>
+          {% if job.labor_by %}<p class="row-notes">{{ job.labor_by }}</p>{% endif %}
           {% if job.tags %}
           <div class="tag-row">
             {% for tag in job.tags %}<span class="tag">{{ tag }}</span>{% endfor %}

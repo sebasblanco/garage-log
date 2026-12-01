@@ -3,6 +3,12 @@
 {% block content %}
   <div class="page-head">
     <h1>{{ 'Edit job' if job else 'Log job' }}</h1>
+    {% if job %}
+    <div class="stat-tile">
+      <span class="stat-label">Total (parts)</span>
+      <span class="stat-value">${{ "%.2f"|format(job.parts_total) }}</span>
+    </div>
+    {% endif %}
   </div>
 
   <form method="post" class="form" enctype="multipart/form-data">
@@ -32,6 +38,8 @@
         <label class="chip {{ 'chip-selected' if tag in selected_tags }}">
           <input type="checkbox" name="service_tags" value="{{ tag }}" {{ 'checked' if tag in selected_tags }} hidden />
           {{ tag }}
+          <button type="submit" form="hide-tag-{{ loop.index }}" class="chip-delete" title="Remove '{{ tag }}' from suggested tags"
+                  onclick="return confirm('Remove &quot;{{ tag }}&quot; from your suggested tags? This only affects future jobs — it won\'t change any job that already has it.');">✕</button>
         </label>
         {% endfor %}
         {% for tag in selected_tags %}
@@ -57,6 +65,11 @@
     <label class="field">
       <span>Labor hours</span>
       <input type="number" step="0.1" name="labor_hours" placeholder="e.g. 1.5" value="{{ job.labor_hours if job and job.labor_hours is not none else '' }}" />
+    </label>
+
+    <label class="field">
+      <span>Labor performed by</span>
+      <input type="text" name="labor_by" placeholder="Who did the work" value="{{ job.labor_by or '' if job else '' }}" />
     </label>
 
     <label class="field">
@@ -120,6 +133,13 @@
     <button type="submit" class="btn-danger">Delete job</button>
   </form>
   {% endif %}
+
+  {% for tag in suggested_tags %}
+  <form id="hide-tag-{{ loop.index }}" method="post" action="/tags/hide" class="hidden-form">
+    <input type="hidden" name="tag" value="{{ tag }}" />
+    <input type="hidden" name="next" value="{{ request.path }}" />
+  </form>
+  {% endfor %}
 
   <template id="part-row-template">
     <div class="part-row">

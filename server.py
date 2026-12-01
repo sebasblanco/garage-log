@@ -157,6 +157,7 @@ def job_new():
             service_tags=tags,
             odometer=to_int(request.form.get("odometer")),
             labor_hours=to_float(request.form.get("labor_hours")),
+            labor_by=request.form.get("labor_by") or None,
             notes=request.form.get("notes") or None,
             parts=parse_parts(request.form),
         )
@@ -164,8 +165,10 @@ def job_new():
 
     vehicles = db.list_vehicles(uid)
     preselect = request.args.get("vehicle_id")
+    hidden = db.get_hidden_tags(uid)
+    suggested_tags = [t for t in SUGGESTED_SERVICE_TAGS if t not in hidden]
     return render_template(
-        "job_form.html", job=None, vehicles=vehicles, suggested_tags=SUGGESTED_SERVICE_TAGS,
+        "job_form.html", job=None, vehicles=vehicles, suggested_tags=suggested_tags,
         preselect_vehicle=preselect, active="jobs",
     )
 
@@ -190,6 +193,7 @@ def job_detail(job_id):
             service_tags=tags,
             odometer=to_int(request.form.get("odometer")),
             labor_hours=to_float(request.form.get("labor_hours")),
+            labor_by=request.form.get("labor_by") or None,
             notes=request.form.get("notes") or None,
             parts=parse_parts(request.form),
         )
@@ -197,10 +201,24 @@ def job_detail(job_id):
 
     existing["tags"] = json.loads(existing["service_tags"])
     vehicles = db.list_vehicles(uid)
+    hidden = db.get_hidden_tags(uid)
+    suggested_tags = [t for t in SUGGESTED_SERVICE_TAGS if t not in hidden]
     return render_template(
-        "job_form.html", job=existing, vehicles=vehicles, suggested_tags=SUGGESTED_SERVICE_TAGS,
+        "job_form.html", job=existing, vehicles=vehicles, suggested_tags=suggested_tags,
         preselect_vehicle=None, active="jobs",
     )
+
+
+@app.route("/tags/hide", methods=["POST"])
+@login_required
+def hide_tag():
+    tag = request.form.get("tag", "").strip()
+    if tag:
+        db.hide_service_tag(current_user_id(), tag)
+    next_url = request.form.get("next", "")
+    if not next_url.startswith("/"):
+        next_url = url_for("job_new")
+    return redirect(next_url)
 
 
 @app.route("/jobs/<job_id>/delete", methods=["POST"])
