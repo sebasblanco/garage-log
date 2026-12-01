@@ -358,7 +358,13 @@ def list_vehicles(user_id):
         cur = conn.cursor()
         cur.execute(
             f"""
-            SELECT v.*, c.name AS client_name
+            SELECT v.*, c.name AS client_name,
+                (SELECT COUNT(*) FROM jobs j WHERE j.vehicle_id = v.id) AS job_count,
+                COALESCE((
+                    SELECT SUM(p.cost * COALESCE(p.quantity,1))
+                    FROM job_parts p JOIN jobs j2 ON j2.id = p.job_id
+                    WHERE j2.vehicle_id = v.id
+                ), 0) AS parts_total
             FROM vehicles v LEFT JOIN clients c ON c.id = v.client_id
             WHERE v.user_id = {PH}
             ORDER BY v.created_at DESC

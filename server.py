@@ -95,7 +95,7 @@ def signup():
         user_id = db.create_user(username, generate_password_hash(password))
         session.permanent = True
         session["user_id"] = user_id
-        return redirect(url_for("jobs_list"))
+        return redirect(url_for("vehicles_list"))
     return render_template("signup.html", error=None)
 
 
@@ -109,7 +109,7 @@ def login():
             return render_template("login.html", error="Incorrect username or password.")
         session.permanent = True
         session["user_id"] = user["id"]
-        return redirect(url_for("jobs_list"))
+        return redirect(url_for("vehicles_list"))
     return render_template("login.html", error=None)
 
 
@@ -126,21 +126,14 @@ def uploaded_file(filename):
     return send_from_directory(storage.LOCAL_UPLOAD_DIR, filename)
 
 
-# ---------- home / jobs ----------
+# ---------- home ----------
 
 @app.route("/")
 def home():
-    return redirect(url_for("jobs_list"))
+    return redirect(url_for("vehicles_list"))
 
 
-@app.route("/jobs")
-@login_required
-def jobs_list():
-    jobs = db.list_recent_jobs(current_user_id())
-    for j in jobs:
-        j["tags"] = json.loads(j["service_tags"])
-    return render_template("jobs_list.html", jobs=jobs, active="jobs")
-
+# ---------- jobs (no standalone list page — always reached from a vehicle) ----------
 
 @app.route("/jobs/new", methods=["GET", "POST"])
 @login_required
@@ -149,7 +142,7 @@ def job_new():
     if request.method == "POST":
         vehicle = db.get_vehicle(uid, request.form["vehicle_id"])
         if not vehicle:
-            return redirect(url_for("jobs_list"))
+            return redirect(url_for("vehicles_list"))
         tags = request.form.getlist("service_tags")
         job_id = db.create_job(
             vehicle_id=vehicle["id"],
@@ -169,7 +162,7 @@ def job_new():
     suggested_tags = [t for t in SUGGESTED_SERVICE_TAGS if t not in hidden]
     return render_template(
         "job_form.html", job=None, vehicles=vehicles, suggested_tags=suggested_tags,
-        preselect_vehicle=preselect, active="jobs",
+        preselect_vehicle=preselect, active="vehicles",
     )
 
 
@@ -179,7 +172,7 @@ def job_detail(job_id):
     uid = current_user_id()
     existing = db.get_job(uid, job_id)
     if not existing:
-        return redirect(url_for("jobs_list"))
+        return redirect(url_for("vehicles_list"))
 
     if request.method == "POST":
         vehicle = db.get_vehicle(uid, request.form["vehicle_id"])
@@ -205,7 +198,7 @@ def job_detail(job_id):
     suggested_tags = [t for t in SUGGESTED_SERVICE_TAGS if t not in hidden]
     return render_template(
         "job_form.html", job=existing, vehicles=vehicles, suggested_tags=suggested_tags,
-        preselect_vehicle=None, active="jobs",
+        preselect_vehicle=None, active="vehicles",
     )
 
 
@@ -217,7 +210,7 @@ def hide_tag():
         db.hide_service_tag(current_user_id(), tag)
     next_url = request.form.get("next", "")
     if not next_url.startswith("/"):
-        next_url = url_for("job_new")
+        next_url = url_for("vehicles_list")
     return redirect(next_url)
 
 
@@ -225,12 +218,14 @@ def hide_tag():
 @login_required
 def job_delete(job_id):
     uid = current_user_id()
-    if not db.get_job(uid, job_id):
-        return redirect(url_for("jobs_list"))
+    existing = db.get_job(uid, job_id)
+    if not existing:
+        return redirect(url_for("vehicles_list"))
+    vehicle_id = existing["vehicle_id"]
     photo_urls = db.delete_job(job_id)
     for url in photo_urls:
         storage.delete_photo(url)
-    return redirect(url_for("jobs_list"))
+    return redirect(url_for("vehicle_detail", vehicle_id=vehicle_id))
 
 
 @app.route("/jobs/<job_id>/photos", methods=["POST"])
@@ -238,7 +233,7 @@ def job_delete(job_id):
 def job_add_photo(job_id):
     uid = current_user_id()
     if not db.get_job(uid, job_id):
-        return redirect(url_for("jobs_list"))
+        return redirect(url_for("vehicles_list"))
     files = request.files.getlist("photo")
     for f in files:
         if f and f.filename:
@@ -253,7 +248,7 @@ def photo_delete(photo_id):
     uid = current_user_id()
     job_id = request.form["job_id"]
     if not db.get_job(uid, job_id):
-        return redirect(url_for("jobs_list"))
+        return redirect(url_for("vehicles_list"))
     photo = db.get_job_photo(photo_id)
     if photo and photo["job_id"] == job_id:
         storage.delete_photo(photo["url"])

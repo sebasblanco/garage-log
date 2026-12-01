@@ -1,6 +1,8 @@
 {% extends "base.html" %}
 {% block title %}{{ 'Edit job' if job else 'Log job' }} — Garage Log{% endblock %}
 {% block content %}
+  {% set back_vehicle_id = job.vehicle_id if job else preselect_vehicle %}
+  <a class="back-link" href="{{ '/vehicles/' + back_vehicle_id if back_vehicle_id else '/vehicles' }}">← Back to vehicle</a>
   <div class="page-head">
     <h1>{{ 'Edit job' if job else 'Log job' }}</h1>
     {% if job %}

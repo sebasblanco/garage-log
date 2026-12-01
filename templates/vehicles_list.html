@@ -16,8 +16,11 @@
       <a class="row-card" href="/vehicles/{{ v.id }}">
         <div class="row-top">
           <span class="row-title">{{ vehicle_label(v) }}</span>
-          {% if v.client_name %}<span class="row-sub">{{ v.client_name }}</span>{% endif %}
+          <span class="row-total">${{ "%.2f"|format(v.parts_total) }}</span>
         </div>
+        <p class="row-notes">
+          {{ v.job_count }} job{{ '' if v.job_count == 1 else 's' }}{% if v.client_name %} · {{ v.client_name }}{% endif %}
+        </p>
         {% if v.vin %}<p class="row-notes">VIN {{ v.vin }}</p>{% endif %}
       </a>
     </li>
